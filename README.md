@@ -4,7 +4,15 @@
 
 [**下载 iPhone 快捷指令**](https://raw.githubusercontent.com/Danis0324/matrix-clip/main/iphone/WL%E8%A7%86%E9%A2%91%E5%86%85%E5%AE%B9%E5%8A%A9%E6%89%8B.shortcut)　·　[**下载 Agent Skill**](https://github.com/Danis0324/matrix-clip/releases/latest/download/matrix-clip.zip)　·　[版本与校验值](https://github.com/Danis0324/matrix-clip/releases/latest)
 
-## iPhone 上轻点两下
+## iPhone 云端试验版
+
+[下载 WL-Cloud-iPhone.zip](https://github.com/Danis0324/matrix-clip/releases/download/v0.4.0-beta.1/WL-Cloud-iPhone.zip) · [个人账号操作说明](iphone/Personal.md)
+
+在 iPhone「文件」中解压，打开「WL视频内容助手.shortcut」。此版将剪贴板中的首条抖音链接发给广州解析服务，手机从视频平台获取媒体并调用系统转写。使用移动数据即可，Mac 可以关机。公开服务有频率限制。
+
+视频号由手机请求微信预览。预览缺少播放地址时，可在 Safari 登录自己的元宝账号，播放后从分享菜单再次运行助手。该流程只尝试读取页面中可见的单个视频，尚待 iPhone 真机验证。助手服务器不接收元宝账号或登录信息。
+
+## iPhone 直连版与轻点背面设置
 
 <img src="iphone/install.png" width="158" alt="用 iPhone 相机扫描，下载 WL视频内容助手.shortcut">
 
@@ -56,7 +64,7 @@ python3 scripts/clip.py text --file captions.srt --out Downloads
 
 不用 uv 时，在 Python 虚拟环境内执行 **python -m pip install -r requirements-asr.txt**，再直接运行 python scripts/clip.py。只下载和读字幕可改装 requirements.txt。首次语音识别需要联网下载模型，Apple 芯片 Mac 使用 MLX Whisper，其他环境使用 faster-whisper。成功后返回 JSON，包含文件路径、处理方式和字节数。临时媒体随任务退出清理。
 
-仅处理自己创作或获准使用的内容。默认不读取浏览器登录态。需要登录时，可在自己的电脑上显式传入 **--browser chrome** 等参数。请勿分享 Cookie、含授权参数的链接或私人文件。本站没有公共解析服务器。
+仅处理自己创作或获准使用的内容。默认不读取浏览器登录态。需要登录时，可在自己的电脑上显式传入 **--browser chrome** 等参数。请勿分享 Cookie、含授权参数的链接或私人文件。桌面 Skill 在本机运行。
 
 ## 开发与验证
 
