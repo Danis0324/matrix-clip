@@ -1,3 +1,4 @@
+#include 'actions/crypto'
 #include 'actions/sharing'
 #include 'actions/text'
 #include 'actions/web'
@@ -26,90 +27,7 @@ menu "WL视频内容助手" {
         @mode = "video"
 }
 
-#question station "有矩阵工作台时填电脑局域网 IP（不含端口）。无工作台保留 0，视频号链接需要已授权的工作台。" "0"
-const configured = text(station)
-const server = trimWhitespace(configured)
-const localIP = matchText('^(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$', server)
-const channel = matchText('(?i)^(?:channels\.)?weixin\.qq\.com$', "{originalHost}")
-const supported = matchText('(?i)(^|\.)(?:douyin\.com|iesdouyin\.com|weixin\.qq\.com)$', "{originalHost}")
-if supported {
-    if localIP {
-        if channel {
-            const previewCode = replaceText('(?i)^https?://channels\.weixin\.qq\.com/finder-preview/pages/sph\?(?:[^#]*&)?id=([A-Za-z0-9_-]{6,64})(?:[&#].*)?$', "$1", "{@link}", true, true)
-            const isCode = matchText('^[A-Za-z0-9_-]{6,64}$', previewCode)
-            if isCode {
-                @link = "https://weixin.qq.com/sph/{previewCode}"
-            }
-        }
-        const isShortDY = matchText('(?i)^v\.douyin\.com$', "{originalHost}")
-        if isShortDY {
-            const destination = expandURL(@link)
-            const canonical = replaceText('(?is)^https?://(?:[a-z0-9-]+\.)*(?:ies)?douyin\.com/.*?(?:video/|[?&](?:modal_id|item_id|aweme_id)=)(\d{10,22}).*$', "$1", "{destination}", true, true)
-            const numeric = matchText('^[0-9]{10,22}$', canonical)
-            if numeric {
-                @link = "https://www.douyin.com/video/{canonical}"
-            }
-        }
-        const base = text("http://{server}:8090/api/transcribe")
-        if @mode == "video" {
-            const download = jsonRequest("{base}/download-video", "POST", {"url":"{@link}"})
-            const job = getDictionary(download)
-            const fid = getValue(job, "file_id")
-            if fid {
-                const mp4 = downloadURL("{base}/download-file/{fid}")
-                savePhoto(mp4)
-                showNotification("视频已保存到相册", "WL视频内容助手")
-            } else {
-                const failure = getValue(job, "detail")
-                alert("工作台未返回视频文件。{failure}", "WL视频内容助手")
-            }
-        } else {
-            const transcript = jsonRequest("{base}/link", "POST", {"url":"{@link}","language":"zh"})
-            const response = getDictionary(transcript)
-            const method = getValue(response, "method")
-            const body = getValue(response, "text")
-            if method.text == "语音转写" {
-                const cleanedBody = replaceText('(?s)^.*?【口播逐字稿】\s*', "", "{body}", true, true)
-                const speech = trimWhitespace(cleanedBody)
-                if speech {
-                    setClipboard(speech, true)
-                    show("{speech}")
-                    stop()
-                }
-            }
-            const message = getValue(response, "detail")
-            alert("没有取得完整口播，请检查视频权限和工作台授权。{message}", "WL视频内容助手")
-        }
-        stop()
-    }
-    if server {
-        if server != "0" {
-            alert("请在快捷指令的文本动作中填入工作台的局域网 IPv4 地址，不要带 http 或端口。", "工作台地址格式有误")
-            stop()
-        }
-    }
-    if channel {
-        if @mode == "text" {
-            menu "视频号链接需要已授权的工作台" {
-                item "从相册选已保存的视频转写":
-                    const localMovie = selectPhotos()
-                    const audioOnly = encodeAudio(localMovie)
-                    const spoken = transcribeText(audioOnly)
-                    if spoken {
-                        setClipboard(spoken, true)
-                        show("{spoken}")
-                    }
-                item "取消":
-                    stop()
-            }
-        } else {
-            alert("请在快捷指令中把工作台地址从 0 改为已授权电脑的局域网 IP，并连接同一网络。", "视频号需要工作台授权")
-        }
-        stop()
-    }
-}
-
-const short = matchText('(?i)^(v\.douyin\.com|b23\.tv|vm\.tiktok\.com|vt\.tiktok\.com)$', "{originalHost}")
+const short = matchText('(?i)^(b23\.tv|vm\.tiktok\.com|vt\.tiktok\.com)$', "{originalHost}")
 if short {
     const full = expandURL(@link)
     @link = "{full}"
@@ -136,6 +54,7 @@ if subtitle {
     stop()
 }
 const direct = matchText('(?i)\.(mp4|mov|m4v)(?:[?#]|$)', @link)
+const channel = matchText('(?i)^(?:channels\.)?weixin\.qq\.com$', "{host}")
 const bili = matchText('(?i)(^|\.)bilibili\.com$', "{host}")
 const douyin = matchText('(?i)(^|\.)(?:ies)?douyin\.com$', "{host}")
 const social = matchText('(?i)(^|\.)((?:ies)?douyin\.com|xiaohongshu\.com|xhslink\.com|kuaishou\.com|gifshow\.com|tiktok\.com)$', "{host}")
@@ -144,6 +63,24 @@ const social = matchText('(?i)(^|\.)((?:ies)?douyin\.com|xiaohongshu\.com|xhslin
 if direct {
     @mediaLink = @link
 } else {
+    if channel {
+        const code = replaceText('(?i)^https?://(?:weixin\.qq\.com/sph/|channels\.weixin\.qq\.com/finder-preview/pages/sph\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{6,64})(?:[/?&#].*)?$', "$1", "{@link}", true, true)
+        const isShare = matchText('^[A-Za-z0-9_-]{6,64}$', code)
+        @referer = "https://channels.weixin.qq.com/"
+        if isShare {
+            const feedResponse = jsonRequest("https://channels.weixin.qq.com/finder-preview/api/feed/get_feed_info", "POST", {"baseReq":{"generalToken":""},"shortUri":"{code}"}, {"Origin":"https://channels.weixin.qq.com","Referer":"https://channels.weixin.qq.com/finder-preview/pages/sph?id={code}","Accept":"application/json"})
+            const feed = getDictionary(feedResponse)
+            const stream = getValue(feed, "data.feedInfo.h264VideoInfo.videoUrl")
+            if stream {
+                @mediaLink = "{stream}"
+            } else {
+                const standard = getValue(feed, "data.feedInfo.videoUrl")
+                if standard {
+                    @mediaLink = "{standard}"
+                }
+            }
+        }
+    }
     if bili {
         const ids = matchText('BV[a-zA-Z0-9]{10}', @link)
         if ids {
@@ -197,12 +134,14 @@ if direct {
                 @pattern = text('"(?:play_addr|playAddr)"\s*:\s*\{[^{}]*?"(?:url_list|urlList)"\s*:\s*\[\s*"(https?[^"]+)"')
             }
             const page = downloadURL(@pageLink, {"User-Agent":"{@agent}","Accept-Language":"zh-CN,zh;q=0.9"})
-            const htmlFile = setName(page, "source.txt")
+            const rawBytes = base64Encode(page, "None")
+            const bytes = base64Decode(rawBytes)
+            const htmlFile = setName(bytes, "source.txt")
             const sourceText = getText(htmlFile)
             const matches = matchText("{@pattern}", sourceText)
             if matches {
-                const captures = getMatchGroup(matches, 1)
-                const candidate = getFirstItem(captures)
+                const firstMatch = getFirstItem(matches)
+                const candidate = replaceText('(?s)^.*?"(https?[^"]+)"$', "$1", "{firstMatch}", true, true)
                 const startJSON = text('{"url":"')
                 const endJSON = text('"}')
                 const wrapped = text("{startJSON}{candidate}{endJSON}")
@@ -216,10 +155,18 @@ if direct {
 const valid = matchText('(?i)^https?://[^\s]+$', @mediaLink)
 if valid {
     const received = downloadURL(@mediaLink, {"Referer":"{@referer}","User-Agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 Version/17.2 Mobile/15E148 Safari/604.1"})
-    @media = received
+    if douyin {
+        @media = setName(received, "WL.mp4")
+    } else {
+        @media = received
+    }
 } else {
     if @mode == "video" {
-        alert("手机未能从分享页解析出视频地址。可在快捷指令中填入工作台的局域网 IP 后重试。", "未获取到视频")
+        if channel {
+            alert("微信没有为这条链接提供公开的播放地址。如作者允许保存，请在微信内保存视频。", "视频号未提供下载地址")
+            stop()
+        }
+        alert("该页面未返回可用的视频地址。请检查链接，或使用平台提供的保存功能。", "未获取到视频")
         stop()
     }
     menu "无法直接读取这条链接" {
