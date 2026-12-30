@@ -1,0 +1,13 @@
+name: wl-video
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      WL_PUBLIC: "${WL_PUBLIC:-no}"
+    ports: ["127.0.0.1:18961:8080"]
+    read_only: true
+    mem_limit: 350m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: {options: {max-size: 5m, max-file: "2"}}
