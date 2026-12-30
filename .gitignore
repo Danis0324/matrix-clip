@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+*.cookie*
+*.shortcut
+dist/
+Downloads/
+.ruff_cache/

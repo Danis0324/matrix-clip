@@ -1,0 +1,161 @@
+#include 'actions/sharing'
+#include 'actions/text'
+#include 'actions/web'
+#include 'actions/media'
+#include 'actions/photos'
+#define name 家叶视频助手
+#define glyph videoIcon
+#define color teal
+#define version 18
+
+const clipboard = getClipboard()
+const shareText = getText(clipboard)
+const links = matchText('(?i)https?://[^\s<>"，。；！）、】》“”「」【（\u4e00-\u9fff]+', shareText)
+if !links {
+    alert("请先复制视频分享链接。整段分享文案也可以。", "没有找到链接")
+    stop()
+}
+const firstLink = getFirstItem(links)
+@link = replaceText('[.,;:!?\)\]]+$', "", "{firstLink}", true, true)
+const originalHost = getURLDetail(@link, "Host")
+@mode = "text"
+menu "家叶视频助手 · {originalHost}" {
+    item "提取纯文本":
+        @mode = "text"
+    item "下载视频":
+        @mode = "video"
+}
+
+const short = matchText('(?i)^(v\.douyin\.com|b23\.tv|vm\.tiktok\.com|vt\.tiktok\.com)$', "{originalHost}")
+if short {
+    const full = expandURL(@link)
+    @link = "{full}"
+}
+const host = getURLDetail(@link, "Host")
+const subtitle = matchText('(?i)\.(vtt|srt)(?:[?#]|$)', @link)
+if subtitle {
+    if @mode == "video" {
+        alert("这是字幕文件，请复制视频地址。", "未获取到视频")
+        stop()
+    }
+    const file = downloadURL(@link)
+    const raw = getText(file)
+    const lines = replaceText('(?m)^(?:\uFEFF?WEBVTT.*|Kind:.*|Language:.*|[0-9]+(?=\r?\n[0-9:. ,]+-->)|.*-->.*)\r?\n?', "", raw, true, true)
+    const cleaned = replaceText('<[^>]+>', "", lines, true, true)
+    const compact = replaceText('[\r\n]+', "\n", cleaned, true, true)
+    const result = trimWhitespace(compact)
+    if result {
+        setClipboard(result, true)
+        show("{result}")
+    } else {
+        alert("没有找到可读取的字幕。", "空字幕")
+    }
+    stop()
+}
+const direct = matchText('(?i)\.(mp4|mov|m4v)(?:[?#]|$)', @link)
+const bili = matchText('(?i)(^|\.)bilibili\.com$', "{host}")
+const douyin = matchText('(?i)(^|\.)(?:ies)?douyin\.com$', "{host}")
+const social = matchText('(?i)(^|\.)((?:ies)?douyin\.com|xiaohongshu\.com|xhslink\.com|kuaishou\.com|gifshow\.com|tiktok\.com)$', "{host}")
+@mediaLink = ""
+@referer = "https://{host}/"
+if direct {
+    @mediaLink = @link
+} else {
+    if bili {
+        const ids = matchText('BV[a-zA-Z0-9]{10}', @link)
+        if ids {
+            const bv = getFirstItem(ids)
+            const info = downloadURL("https://api.bilibili.com/x/web-interface/view?bvid={bv}", {"Referer":"https://www.bilibili.com/"})
+            const infoDict = getDictionary(info)
+            const pageIDs = matchText('[?&]p=([1-9][0-9]*)', @link)
+            if pageIDs {
+                const index = getMatchGroup(pageIDs, 1)
+                const pages = getValue(infoDict, "data.pages")
+                const episode = getListItem(pages, index)
+                const episodeData = getDictionary(episode)
+                const selectedID = getValue(episodeData, "cid")
+                @cid = "{selectedID}"
+            } else {
+                const defaultID = getValue(infoDict, "data.cid")
+                @cid = "{defaultID}"
+            }
+            if @cid {
+                const resp = downloadURL("https://api.bilibili.com/x/player/playurl?bvid={bv}&cid={@cid}&qn=64&fnval=1&platform=html5", {"Referer":"https://www.bilibili.com/"})
+                const dataDict = getDictionary(resp)
+                const segments = getValue(dataDict, "data.durl")
+                const total = count(segments)
+                if total == 1 {
+                    const part = getFirstItem(segments)
+                    const partDict = getDictionary(part)
+                    const play = getValue(partDict, "url")
+                    @mediaLink = "{play}"
+                    @referer = "https://www.bilibili.com/"
+                }
+            }
+        }
+    } else {
+        if social {
+            const red = matchText('(?i)(^|\.)(xiaohongshu\.com|xhslink\.com)$', "{host}")
+            if red {
+                @referer = "https://www.xiaohongshu.com/"
+            }
+            @pageLink = @link
+            @agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            @pattern = text('"(?:masterUrl|photoUrl|playAddr|videoUrl)"\s*:\s*"(https?[^"]+)"')
+            if douyin {
+                const codes = matchText('(?:(?:/video/)|(?:modal_id=))(\d+)', @link)
+                if codes {
+                    const digits = getMatchGroup(codes, 1)
+                    const vid = getFirstItem(digits)
+                    @pageLink = "https://www.iesdouyin.com/share/video/{vid}/"
+                }
+                @agent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1"
+                @referer = "https://www.douyin.com/"
+                @pattern = text('"play_addr"\s*:\s*\{[^{}]*?"url_list"\s*:\s*\[\s*"(https?[^"]+)"')
+            }
+            const page = downloadURL(@pageLink, {"User-Agent":"{@agent}","Accept-Language":"zh-CN,zh;q=0.9"})
+            const sourceText = getText(page)
+            const matches = matchText("{@pattern}", sourceText)
+            if matches {
+                const captures = getMatchGroup(matches, 1)
+                const candidate = getFirstItem(captures)
+                const startJSON = text('{"url":"')
+                const endJSON = text('"}')
+                const wrapped = text("{startJSON}{candidate}{endJSON}")
+                const parsed = getDictionary(wrapped)
+                const decoded = getValue(parsed, "url")
+                @mediaLink = "{decoded}"
+            }
+        }
+    }
+}
+const valid = matchText('(?i)^https?://[^\s]+$', @mediaLink)
+if valid {
+    const received = downloadURL(@mediaLink, {"Referer":"{@referer}","User-Agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 Version/17.2 Mobile/15E148 Safari/604.1"})
+    @media = received
+} else {
+    if @mode == "video" {
+        alert("该页面没有可用的公开单文件视频。请换一条链接，或用电脑端 Matrix Clip。", "未获取到视频")
+        stop()
+    }
+    menu "无法直接读取这条链接" {
+        item "从相册选视频转写":
+            @media = selectPhotos()
+        item "取消":
+            stop()
+    }
+}
+if @mode == "video" {
+    const movie = encodeVideo(@media)
+    savePhoto(movie)
+    showNotification("视频已保存到相册", "家叶视频助手")
+} else {
+    const sound = encodeAudio(@media)
+    const content = transcribeText(sound)
+    if content {
+        setClipboard(content, true)
+        show("{content}")
+    } else {
+        alert("请确认视频有人声，并检查系统语音识别的语言和权限。", "未识别到文字")
+    }
+}

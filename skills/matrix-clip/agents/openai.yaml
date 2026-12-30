@@ -1,0 +1,4 @@
+interface:
+  display_name: "家叶视频助手"
+  short_description: "从视频分享链接下载 MP4，提取纯文本字幕或在本地转写口播"
+  default_prompt: "请用 $matrix-clip 提取我复制的视频链接中的纯文本逐字稿。"
