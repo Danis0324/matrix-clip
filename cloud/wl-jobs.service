@@ -1,0 +1,22 @@
+[Unit]
+Description=WL public Douyin media and voice jobs
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/wl-video/jobs
+ExecStart=/opt/wl-video/venv/bin/python -m uvicorn jobs:app --host 127.0.0.1 --port 18962 --no-access-log --proxy-headers --forwarded-allow-ips=127.0.0.1
+Environment=PYTHONPATH=/opt/wl-video/jobs/deps OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/wl-jobs.env
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=820M
+CPUQuota=150%
+TasksMax=48
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

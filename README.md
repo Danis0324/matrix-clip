@@ -2,13 +2,17 @@
 
 复制一条视频分享文案，选 **提取纯文本** 或 **下载视频**。不用手动删掉链接前后的文字。
 
-[**下载 iPhone 快捷指令**](https://raw.githubusercontent.com/Danis0324/matrix-clip/main/iphone/WL%E8%A7%86%E9%A2%91%E5%86%85%E5%AE%B9%E5%8A%A9%E6%89%8B.shortcut)　·　[**下载 Agent Skill**](https://github.com/Danis0324/matrix-clip/releases/latest/download/matrix-clip.zip)　·　[版本与校验值](https://github.com/Danis0324/matrix-clip/releases/latest)
+[**下载 iPhone 直连版**](https://raw.githubusercontent.com/Danis0324/matrix-clip/main/iphone/WL%E8%A7%86%E9%A2%91%E5%86%85%E5%AE%B9%E5%8A%A9%E6%89%8B.shortcut)　·　[**下载 Agent Skill**](https://github.com/Danis0324/matrix-clip/releases/latest/download/matrix-clip.zip)　·　[版本与校验值](https://github.com/Danis0324/matrix-clip/releases/latest)
 
-## iPhone 云端试验版
+## iPhone 云端试验版 · 抖音链接推荐使用蓝色版
 
-[下载 WL-Cloud-iPhone.zip](https://github.com/Danis0324/matrix-clip/releases/download/v0.4.0-beta.1/WL-Cloud-iPhone.zip) · [个人账号操作说明](iphone/Personal.md)
+[下载 WL-Cloud-iPhone.zip](https://github.com/Danis0324/matrix-clip/releases/download/v0.5.0-beta.1/WL-Cloud-iPhone.zip) · [个人账号操作说明](iphone/Personal.md)
 
-在 iPhone「文件」中解压，打开「WL视频内容助手.shortcut」。此版将剪贴板中的首条抖音链接发给广州解析服务，手机从视频平台获取媒体并调用系统转写。使用移动数据即可，Mac 可以关机。公开服务有频率限制。
+在 iPhone「文件」中解压，打开「WL视频内容助手.shortcut」。添加后在「轻点两下」重新选中蓝色版本，避免继续运行旧版。复制分享文案，轻点两下手机背面，选择提取纯文本或下载视频。首次请允许读取剪贴板、连接服务器和保存照片。
+
+首条链接是抖音时，手机将该链接和所选操作发给广州服务器。服务器获取公开 MP4 或在服务器上识别语音。手机只向这个 HTTPS 服务取回结果，文字会自动复制，不需要选择音频。可用移动数据，不依赖个人电脑。仅处理有权使用的内容。
+
+单个视频最多 100 MB，转写最多 10 分钟，建议保持快捷指令在前台。任务完成后约 5 分钟清理结果，转写用的视频处理后即删除。服务有排队和频率限制，识别可能有误。两个公开样本通过了服务端验证，iPhone 端仍待真机验收。[部署与隐私说明](cloud/README.md)
 
 视频号由手机请求微信预览。预览缺少播放地址时，可在 Safari 登录自己的元宝账号，播放后从分享菜单再次运行助手。该流程只尝试读取页面中可见的单个视频，尚待 iPhone 真机验证。助手服务器不接收元宝账号或登录信息。
 
