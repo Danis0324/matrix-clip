@@ -3,7 +3,7 @@
 #include 'actions/web'
 #include 'actions/media'
 #include 'actions/photos'
-#define name 家叶视频助手
+#define name WL视频内容助手
 #define glyph videoIcon
 #define color teal
 #define version 18
@@ -19,11 +19,94 @@ const firstLink = getFirstItem(links)
 @link = replaceText('[.,;:!?\)\]]+$', "", "{firstLink}", true, true)
 const originalHost = getURLDetail(@link, "Host")
 @mode = "text"
-menu "家叶视频助手 · {originalHost}" {
+menu "WL视频内容助手" {
     item "提取纯文本":
         @mode = "text"
     item "下载视频":
         @mode = "video"
+}
+
+#question station "有矩阵工作台时填电脑局域网 IP（不含端口）。无工作台保留 0，视频号链接需要已授权的工作台。" "0"
+const configured = text(station)
+const server = trimWhitespace(configured)
+const localIP = matchText('^(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}$', server)
+const channel = matchText('(?i)^(?:channels\.)?weixin\.qq\.com$', "{originalHost}")
+const supported = matchText('(?i)(^|\.)(?:douyin\.com|iesdouyin\.com|weixin\.qq\.com)$', "{originalHost}")
+if supported {
+    if localIP {
+        if channel {
+            const previewCode = replaceText('(?i)^https?://channels\.weixin\.qq\.com/finder-preview/pages/sph\?(?:[^#]*&)?id=([A-Za-z0-9_-]{6,64})(?:[&#].*)?$', "$1", "{@link}", true, true)
+            const isCode = matchText('^[A-Za-z0-9_-]{6,64}$', previewCode)
+            if isCode {
+                @link = "https://weixin.qq.com/sph/{previewCode}"
+            }
+        }
+        const isShortDY = matchText('(?i)^v\.douyin\.com$', "{originalHost}")
+        if isShortDY {
+            const destination = expandURL(@link)
+            const canonical = replaceText('(?is)^https?://(?:[a-z0-9-]+\.)*(?:ies)?douyin\.com/.*?(?:video/|[?&](?:modal_id|item_id|aweme_id)=)(\d{10,22}).*$', "$1", "{destination}", true, true)
+            const numeric = matchText('^[0-9]{10,22}$', canonical)
+            if numeric {
+                @link = "https://www.douyin.com/video/{canonical}"
+            }
+        }
+        const base = text("http://{server}:8090/api/transcribe")
+        if @mode == "video" {
+            const download = jsonRequest("{base}/download-video", "POST", {"url":"{@link}"})
+            const job = getDictionary(download)
+            const fid = getValue(job, "file_id")
+            if fid {
+                const mp4 = downloadURL("{base}/download-file/{fid}")
+                savePhoto(mp4)
+                showNotification("视频已保存到相册", "WL视频内容助手")
+            } else {
+                const failure = getValue(job, "detail")
+                alert("工作台未返回视频文件。{failure}", "WL视频内容助手")
+            }
+        } else {
+            const transcript = jsonRequest("{base}/link", "POST", {"url":"{@link}","language":"zh"})
+            const response = getDictionary(transcript)
+            const method = getValue(response, "method")
+            const body = getValue(response, "text")
+            if method.text == "语音转写" {
+                const cleanedBody = replaceText('(?s)^.*?【口播逐字稿】\s*', "", "{body}", true, true)
+                const speech = trimWhitespace(cleanedBody)
+                if speech {
+                    setClipboard(speech, true)
+                    show("{speech}")
+                    stop()
+                }
+            }
+            const message = getValue(response, "detail")
+            alert("没有取得完整口播，请检查视频权限和工作台授权。{message}", "WL视频内容助手")
+        }
+        stop()
+    }
+    if server {
+        if server != "0" {
+            alert("请在快捷指令的文本动作中填入工作台的局域网 IPv4 地址，不要带 http 或端口。", "工作台地址格式有误")
+            stop()
+        }
+    }
+    if channel {
+        if @mode == "text" {
+            menu "视频号链接需要已授权的工作台" {
+                item "从相册选已保存的视频转写":
+                    const localMovie = selectPhotos()
+                    const audioOnly = encodeAudio(localMovie)
+                    const spoken = transcribeText(audioOnly)
+                    if spoken {
+                        setClipboard(spoken, true)
+                        show("{spoken}")
+                    }
+                item "取消":
+                    stop()
+            }
+        } else {
+            alert("请在快捷指令中把工作台地址从 0 改为已授权电脑的局域网 IP，并连接同一网络。", "视频号需要工作台授权")
+        }
+        stop()
+    }
 }
 
 const short = matchText('(?i)^(v\.douyin\.com|b23\.tv|vm\.tiktok\.com|vt\.tiktok\.com)$', "{originalHost}")
@@ -103,7 +186,7 @@ if direct {
             @agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
             @pattern = text('"(?:masterUrl|photoUrl|playAddr|videoUrl)"\s*:\s*"(https?[^"]+)"')
             if douyin {
-                const codes = matchText('(?:(?:/video/)|(?:modal_id=))(\d+)', @link)
+                const codes = matchText('(?:/(?:video|note)/|[?&](?:modal_id|aweme_id|item_id)=)(\d+)', @link)
                 if codes {
                     const digits = getMatchGroup(codes, 1)
                     const vid = getFirstItem(digits)
@@ -111,10 +194,11 @@ if direct {
                 }
                 @agent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1"
                 @referer = "https://www.douyin.com/"
-                @pattern = text('"play_addr"\s*:\s*\{[^{}]*?"url_list"\s*:\s*\[\s*"(https?[^"]+)"')
+                @pattern = text('"(?:play_addr|playAddr)"\s*:\s*\{[^{}]*?"(?:url_list|urlList)"\s*:\s*\[\s*"(https?[^"]+)"')
             }
             const page = downloadURL(@pageLink, {"User-Agent":"{@agent}","Accept-Language":"zh-CN,zh;q=0.9"})
-            const sourceText = getText(page)
+            const htmlFile = setName(page, "source.txt")
+            const sourceText = getText(htmlFile)
             const matches = matchText("{@pattern}", sourceText)
             if matches {
                 const captures = getMatchGroup(matches, 1)
@@ -135,7 +219,7 @@ if valid {
     @media = received
 } else {
     if @mode == "video" {
-        alert("该页面没有可用的公开单文件视频。请换一条链接，或用电脑端 Matrix Clip。", "未获取到视频")
+        alert("手机未能从分享页解析出视频地址。可在快捷指令中填入工作台的局域网 IP 后重试。", "未获取到视频")
         stop()
     }
     menu "无法直接读取这条链接" {
@@ -146,9 +230,8 @@ if valid {
     }
 }
 if @mode == "video" {
-    const movie = encodeVideo(@media)
-    savePhoto(movie)
-    showNotification("视频已保存到相册", "家叶视频助手")
+    savePhoto(@media)
+    showNotification("视频已保存到相册", "WL视频内容助手")
 } else {
     const sound = encodeAudio(@media)
     const content = transcribeText(sound)

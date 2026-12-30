@@ -1,14 +1,16 @@
-# 家叶视频助手 · Matrix Clip
+# WL视频内容助手
 
 复制一条视频分享文案，选 **提取纯文本** 或 **下载视频**。不用手动删掉链接前后的文字。
 
-[**下载 iPhone 快捷指令**](https://github.com/Danis0324/matrix-clip/releases/latest/download/MatrixClip.shortcut)　·　[**下载 Agent Skill**](https://github.com/Danis0324/matrix-clip/releases/latest/download/matrix-clip.zip)　·　[版本与校验值](https://github.com/Danis0324/matrix-clip/releases/latest)
+[**下载 iPhone 快捷指令**](https://raw.githubusercontent.com/Danis0324/matrix-clip/main/iphone/WL%E8%A7%86%E9%A2%91%E5%86%85%E5%AE%B9%E5%8A%A9%E6%89%8B.shortcut)　·　[**下载 Agent Skill**](https://github.com/Danis0324/matrix-clip/releases/latest/download/matrix-clip.zip)　·　[版本与校验值](https://github.com/Danis0324/matrix-clip/releases/latest)
 
 ## iPhone 上轻点两下
 
-<img src="iphone/install.png" width="158" alt="用 iPhone 相机扫描，下载 MatrixClip.shortcut">
+<img src="iphone/install.png" width="158" alt="用 iPhone 相机扫描，下载 WL视频内容助手.shortcut">
 
-1. 用 iPhone 的 Safari 下载上面的快捷指令，打开下载的文件，点「添加快捷指令」。可以把 MatrixClip 改名为「家叶视频助手」。
+1. 用 iPhone 的 Safari 下载上面的快捷指令，打开下载的文件，点「添加快捷指令」。如果装过旧版 MatrixClip，请重新绑定新指令。
+   - 有兼容工作台时，安装提示里填自己的电脑局域网 IPv4 地址，省略端口。手机和电脑连同一个可信局域网，保持工作台运行并允许访问本地网络。
+   - 没有工作台时保留 0，使用手机直接解析。若下载站点在当地打不开，可让分享者隔空投送签名文件，或发送 [中文文件名压缩包](https://github.com/Danis0324/matrix-clip/releases/latest/download/WL-iPhone.zip)，在「文件」中解压后点开。
 2. 打开 **设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下**，选刚添加的快捷指令。[Apple 设置指南](https://support.apple.com/zh-cn/111772)
 3. 在视频 App 中点「分享 → 复制链接」，轻点两下手机背面。首次使用按系统提示允许读取剪贴板、访问所选网站、语音识别或保存到相册。
 
@@ -17,12 +19,16 @@
 | 提取纯文本 | 转写视频里的人声，复制到本机剪贴板并显示。也能清理 SRT、VTT 直链的时间码。 |
 | 下载视频 | 保存到「照片」。保留平台提供的画面和水印，画质取决于平台返回的文件。 |
 
-只用系统自带动作，无需电脑、第三方 App、个人 API Key 或自建服务。建议 iOS 18 及以上。**首版尚未完成 iPhone 真机验收。** 已检查签名包中的动作、菜单和变量引用。
+iPhone 无需另装 App，建议使用 iOS 18 及以上。已对照签名文件检查动作并调用工作台接口测试，仍需 iPhone 真机验证。
+
+**工作台模式**会通过局域网 HTTP 把抖音、视频号链接交给你指定的电脑处理。电脑需提供 8090 端口的 /api/transcribe/link、/download-video 和 /download-file/{file_id} 兼容接口，并自行配置视频号授权。仅安装本仓库 Skill 不会启动工作台。请勿将工作台端口暴露到公网。没有权限、已下架或无法获取媒体的内容仍可能失败。
+
+**手机直连模式**
 
 - 优先试公开 MP4、MOV、M4V 直链。可解析部分抖音分享页及 B 站 BV 链接的单文件视频。小红书、快手、TikTok 为实验支持，只尝试读取页面提供的播放地址。
-- 登录验证、分段视频、地区限制和页面改版都可能导致失败。手机端未接入 YouTube 和微信视频号。若未解析出地址，可在文字模式从相册选取已保存的视频。若网络请求直接报错，系统可能提前结束运行。
+- 登录验证、分段视频、地区限制和页面改版都可能导致失败。手机直连未接入 YouTube 和微信视频号。若未解析出地址，可在文字模式从相册选取已保存的视频。若网络请求直接报错，系统可能提前结束运行。
 - 视频转写由系统「转录音频」处理，识别语言和可用时长取决于设备及系统。画面里的无声文字不会被识别。长视频建议交给电脑处理。
-- 快捷指令只读取剪贴板里的第一条网址，请核对弹出菜单中的域名。它会访问视频来源及媒体服务器。开发时使用 [Shortcuty Sign](https://sign.shortcuty.app/) 签署公开的快捷指令文件，运行时不会把链接交给签名服务。[查看快捷指令源码](iphone/MatrixClip.cherri)
+- 快捷指令只读取剪贴板里的第一条网址，请只复制可信链接。它会访问视频来源及媒体服务器。开发时使用 [Shortcuty Sign](https://sign.shortcuty.app/) 签署公开的快捷指令文件，运行时不会把链接交给签名服务。[查看快捷指令源码](iphone/MatrixClip.cherri)
 
 ## 在 Agent 里使用
 
